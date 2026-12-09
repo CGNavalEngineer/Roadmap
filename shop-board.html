@@ -4,10 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Andy's Shop Board</title>
+<meta name="claude:search" content="A dark workshop-style dashboard of personal projects grouped by urgency, with a highlighted section for recently finished work. Each project card has a clickable stage tracker from idea to done that is remembered in the browser, plus a holiday countdown. A big-picture project review board, like a kanban wall for home and shop builds.">
 <style>
   :root{
     --bg:#12100d; --panel:#1c1915; --panel2:#242019; --ink:#ede5d8; --dim:#9b8f7d;
-    --amber:#e8a33d; --green:#7fb069; --red:#d95d4e; --blue:#6ca6c1; --purple:#a48fc0;
+    --amber:#e8a33d; --green:#7fb069; --red:#d95d4e; --blue:#6ca6c1; --purple:#a48fc0; --ice:#9fd3e6;
     --line:#332d24;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -19,42 +20,47 @@
   .date{color:var(--dim);font-size:14px}
   .tagline{color:var(--dim);font-style:italic;margin-bottom:20px}
   .statbar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:26px}
-  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;text-align:center;min-width:110px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;text-align:center;min-width:120px}
   .stat b{display:block;font-size:22px;color:var(--amber)}
   .stat small{color:var(--dim);font-size:12px}
-  .stat.warn b{color:var(--red)}
   .stat.good b{color:var(--green)}
+  .stat.ice b{color:var(--ice)}
   h2{font-size:15px;text-transform:uppercase;letter-spacing:2px;color:var(--dim);margin:30px 0 12px;border-bottom:1px solid var(--line);padding-bottom:6px}
   h2 .flame{color:var(--amber)}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
-  .card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--dim);border-radius:10px;padding:14px 16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--dim);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column}
+  .card .icon{font-size:26px;line-height:1;margin-bottom:6px}
   .card h3{font-size:17px;margin-bottom:2px}
   .card .meta{font-size:12px;color:var(--dim);margin-bottom:8px}
-  .card ul{list-style:none;margin-top:6px}
-  .card li{padding:3px 0 3px 2px;font-size:14px;display:flex;gap:8px;align-items:flex-start}
-  .card li input{margin-top:4px;accent-color:var(--amber)}
-  .card li.done{color:var(--dim);text-decoration:line-through}
-  .big3 .card{border-left-color:var(--amber);background:linear-gradient(160deg,#262016,var(--panel) 60%)}
-  .jump .card{border-left-color:var(--blue)}
-  .motion .card{border-left-color:var(--green)}
-  .hibernating .card{border-left-color:var(--purple);background:linear-gradient(160deg,#201c28,var(--panel) 60%)}
-  .stalled .card{border-left-color:var(--red);}
-  .code .card{border-left-color:var(--purple)}
+  .clock .card{border-left-color:var(--amber);background:linear-gradient(160deg,#262016,var(--panel) 60%)}
+  .bench .card{border-left-color:var(--blue)}
+  .big .card{border-left-color:var(--purple);background:linear-gradient(160deg,#201c28,var(--panel) 60%)}
   .chip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;margin-left:6px;vertical-align:middle;font-weight:600}
   .chip.hot{background:#3a2c14;color:var(--amber)}
-  .chip.new{background:#1e2f3a;color:var(--blue)}
-  .chip.stall{background:#3a1f1b;color:var(--red)}
+  .chip.ice{background:#1b2c33;color:var(--ice)}
   .chip.go{background:#22301c;color:var(--green)}
   .chip.hold{background:#2c2536;color:var(--purple)}
-  .chip.done{background:#1a2e1a;color:var(--green)}
-  .why{font-size:13px;color:var(--dim);border-top:1px dashed var(--line);margin-top:8px;padding-top:6px}
-  .deadline{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin-bottom:8px;font-size:14px}
-  .deadline .d{min-width:86px;font-weight:700;color:var(--amber)}
-  .deadline.over .d{color:var(--red)}
-  .winbox{background:linear-gradient(160deg,#20301c,var(--panel));border:1px solid #2e4526;border-radius:10px;padding:12px 16px;font-size:14px;margin-bottom:10px}
-  .idea-note{background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--dim);margin-top:14px}
-  .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-  @media(max-width:900px){.cols{grid-template-columns:1fr}}
+  .chip.new{background:#1e2f3a;color:var(--blue)}
+  .why{font-size:13px;color:var(--dim);border-top:1px dashed var(--line);margin-top:auto;padding-top:6px}
+  /* stage tracker: click a step to set where the project is */
+  .stages{display:flex;gap:4px;margin:8px 0 10px}
+  .stages button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--dim);font:600 10px/1 "Avenir Next","Helvetica Neue",sans-serif;
+    letter-spacing:.5px;text-transform:uppercase;padding:7px 2px;border-radius:5px;cursor:pointer}
+  .stages button.on{background:#2f2715;border-color:#5a4520;color:var(--amber)}
+  .stages button.on.last{background:#22301c;border-color:#3d5a2e;color:var(--green)}
+  .stages button:hover{border-color:var(--dim)}
+  .card.finished{border-left-color:var(--green)!important;background:linear-gradient(160deg,#1d2a19,var(--panel) 65%)!important}
+  .card.finished h3::after{content:" \2714";color:var(--green)}
+  .countdown{font-size:13px;font-weight:700;color:var(--amber);margin-bottom:6px}
+  .trophy{background:linear-gradient(135deg,#2a2412,#1d2a19 70%);border:1px solid #4a5a2a;border-radius:14px;padding:22px 24px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  .trophy .big-icon{font-size:56px;line-height:1}
+  .trophy h3{font-size:22px;margin-bottom:4px}
+  .trophy h3 span{color:var(--green)}
+  .trophy p{color:var(--ink);opacity:.85;font-size:15px;max-width:720px}
+  .shelf{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .shelf div{background:var(--panel);border:1px solid #2e4526;border-radius:8px;padding:7px 12px;font-size:13px;color:var(--dim)}
+  .shelf div b{color:var(--ink)}
+  .idea-note{background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--dim);margin-top:30px}
   footer{margin-top:36px;color:var(--dim);font-size:12px;text-align:center}
 </style>
 </head>
@@ -63,171 +69,131 @@
 
 <header>
   <h1>Andy's <span>Shop Board</span></h1>
-  <span class="date">Sourced from OmniFocus + the Aug 12&ndash;13, 2026 reconciliation &middot; refreshed Aug 13, 2026</span>
+  <span class="date">Winter edition &middot; refreshed Dec 9, 2026</span>
 </header>
-<p class="tagline">"Live the way you want to be, not where you are." &mdash; your own note, in your own OmniFocus.</p>
+<p class="tagline">The big-picture view. Projects live in OmniFocus, recurring stuff lives in Reminders &mdash; this board is just for seeing it all at once and feeling good about it.</p>
 
 <div class="statbar">
-  <div class="stat good"><b>2</b><small>finished since July (drawer, lobstering build)</small></div>
-  <div class="stat good"><b>3</b><small>in real motion right now</small></div>
-  <div class="stat"><b>1</b><small>paused on purpose, with a plan</small></div>
-  <div class="stat warn"><b>5</b><small>duplicate OF projects to merge</small></div>
-  <div class="stat warn"><b>2</b><small>still not captured in OmniFocus</small></div>
+  <div class="stat good"><b>1</b><small>big one put to bed this season</small></div>
+  <div class="stat"><b>7</b><small>projects in play</small></div>
+  <div class="stat"><b id="days-xmas">&ndash;</b><small>days until the barbell lifter is due</small></div>
+  <div class="stat ice"><b id="n-finished">0</b><small>marked finished on this board</small></div>
 </div>
 
-<h2><span class="flame">&#9873;</span> The Big Three &mdash; where the momentum actually is</h2>
-<div class="grid big3">
-  <div class="card">
-    <h3>L-44 Half Hull <span class="chip go">FINISH LINE</span></h3>
-    <div class="meta">OmniFocus: Open Projects &middot; the hard modeling has been done for weeks</div>
-    <ul>
-      <li><input type="checkbox">Pick up the engraved plaque &mdash; engraver today</li>
-      <li><input type="checkbox">Sand bases smooth</li>
-      <li><input type="checkbox">Epoxy hulls</li>
-      <li><input type="checkbox">Buy hooks</li>
-      <li><input type="checkbox">Attach wall hangings</li>
-    </ul>
-    <div class="why">Five small steps between this and a wall. Nothing here needs a decision, just shop time.</div>
-  </div>
-  <div class="card">
-    <h3>Go Kart Build <span class="chip hot">HENRY PROJECT</span></h3>
-    <div class="meta">Metal cutting started this week &middot; not yet in OmniFocus &mdash; add it</div>
-    <ul>
-      <li><input type="checkbox">Keep cutting metal pieces</li>
-      <li><input type="checkbox">Get Henry welding</li>
-      <li><input type="checkbox">Buy more welding gas</li>
-    </ul>
-    <div class="why">This is the one with a second set of hands and a kid who's excited about it &mdash; protect the momentum. Welding cart idea is parked in the Ideas Parking Lot, not blocking this.</div>
-  </div>
-  <div class="card">
-    <h3>Hockey Rink Refresh <span class="chip go">SEQUENCED</span></h3>
-    <div class="meta">Confirmed alive, not a ghost &mdash; has a real order of operations now</div>
-    <ul>
-      <li><input type="checkbox">Measure slope/grade</li>
-      <li><input type="checkbox">Determine dirt needed based on the measurement</li>
-      <li><input type="checkbox">Level dirt &mdash; maybe build a simple pull-behind leveler (wood + chain fence)</li>
-    </ul>
-    <div class="why">The old plan had you ordering dirt before measuring the slope &mdash; backwards. This order won't waste a delivery.</div>
+<h2>&#127942; Just Finished</h2>
+<div class="trophy">
+  <div class="big-icon">&#9875;</div>
+  <div>
+    <h3>The Freighter is <span>winterized and stored</span> for the season.</h3>
+    <p>That's the biggest seasonal job on the list, done before the hard freeze. No worrying about her until spring &mdash; and every hour that used to go to the boat is now shop time for everything below.</p>
+    <div class="shelf">
+      <div>Earlier on the 2026 shelf:</div>
+      <div><b>PMP</b> passed</div>
+      <div><b>AMGA SPI</b> passed</div>
+      <div><b>Lobstering build-out</b> done, pots in the water</div>
+      <div><b>Chrissy's drawer</b> fixed</div>
+    </div>
   </div>
 </div>
 
-<h2>&#127942; Recent Wins</h2>
-<div class="winbox">&#10004; <b>Chrissy's Drawer &mdash; fixed.</b> Smallest project on the old board, done anyway. That's the goodwill-per-hour math working out.</div>
-<div class="winbox">&#10004; <b>Lobstering &mdash; pots are in the water.</b> The build-out project is genuinely done. What's left is weekly pulls and handling issues as they come up &mdash; that's maintenance now, not a project. Don't let it sit open looking unfinished.</div>
-<div class="winbox">&#10004; <b>PMP + SPI Exams &mdash; both passed.</b> Still the template: a project with a date and a next action gets finished.</div>
-
-<h2>&#9889; Jump-Start Lane &mdash; you asked to get back into these</h2>
-<div class="grid jump">
-  <div class="card">
-    <h3>PLM Ski Patrol Sign <span class="chip stall">RESTART COST: ONE ERRAND</span></h3>
-    <div class="meta">Next actions already defined in OmniFocus &mdash; just needs momentum</div>
-    <ul>
-      <li><input type="checkbox">Buy screws + really good white paint (one errand)</li>
-      <li><input type="checkbox">Join the edges</li>
-      <li><input type="checkbox">Paint white</li>
-    </ul>
-    <div class="why">Same as last board: one hardware-store run restarts this. Finish it before patrol season.</div>
+<h2><span class="flame">&#9201;</span> On the Clock &mdash; the season sets the deadline</h2>
+<div class="grid clock">
+  <div class="card" data-id="barbell">
+    <div class="icon">&#127873;</div>
+    <h3>Barbell Lifter <span class="chip hot">CHRISTMAS GIFT</span></h3>
+    <div class="meta">A homemade present &mdash; the one with a hard date</div>
+    <div class="countdown" id="xmas-line"></div>
+    <div class="stages"></div>
+    <div class="why">Gifts don't slip. Give this one the first shop hours each week until it's wrapped.</div>
   </div>
-  <div class="card">
-    <h3>Ski Patrol Helmet Holders <span class="chip new">NEW IDEA &mdash; CAPTURE IT</span></h3>
-    <div class="meta">Still not in OmniFocus or Project Files</div>
-    <ul>
-      <li><input type="checkbox">Sketch design (CNC? 3D print?)</li>
-      <li><input type="checkbox">Count how many patrol needs</li>
-      <li><input type="checkbox">Prototype one</li>
-    </ul>
-    <div class="why">Off-season is the time to build patrol gear. December-you will thank August-you.</div>
+  <div class="card" data-id="tires">
+    <div class="icon">&#128663;</div>
+    <h3>Shift Tires on Cars <span class="chip ice">BEFORE THE SNOW</span></h3>
+    <div class="meta">Seasonal swap &mdash; quick win, big safety payoff</div>
+    <div class="stages"></div>
+    <div class="why">One afternoon and it's off the board. If it comes back every year, it can graduate to a Reminders repeat.</div>
   </div>
-  <div class="card">
-    <h3>YAP Face Board Display <span class="chip new">NEW IDEA &mdash; CAPTURE IT</span></h3>
-    <div class="meta">Pairs with the existing YAP project</div>
-    <ul>
-      <li><input type="checkbox">Define it: photos + names? size? where does it hang?</li>
-      <li><input type="checkbox">Design + cut (reuse the Troop 39 sign workflow)</li>
-    </ul>
-    <div class="why">You already have the CNC sign pipeline proven. Same recipe, new board.</div>
+  <div class="card" data-id="rink">
+    <div class="icon">&#127954;</div>
+    <h3>Finish the Winter Hockey Rink <span class="chip ice">FREEZE WINDOW</span></h3>
+    <div class="meta">Was in the Big Three on the August board &mdash; now it's go time</div>
+    <div class="stages"></div>
+    <div class="why">The cold is finally on your side. Every freezing night it's ready is a night of skating.</div>
   </div>
 </div>
 
-<div class="cols">
-<div>
-<h2>&#128169;&#65039; Hibernating &mdash; paused on purpose, not by accident</h2>
-<div class="grid hibernating" style="grid-template-columns:1fr">
-  <div class="card">
-    <h3>Sauna <span class="chip hold">PAUSED WITH A PLAN</span></h3>
-    <div class="meta">Parametric Rhino model already exists</div>
-    <div class="why">Not dead, deliberately parked. When it wakes back up: develop the 3D model into real architectural-style plans you can share with builders/professionals for review &mdash; not just build from the model as-is.</div>
+<h2>&#128296; On the Bench &mdash; shop builds</h2>
+<div class="grid bench">
+  <div class="card" data-id="plm">
+    <div class="icon">&#9975;</div>
+    <h3>PLM Ski Patrol Sign <span class="chip go">PATROL SEASON</span></h3>
+    <div class="meta">Carried over from the August Jump-Start lane &mdash; still alive</div>
+    <div class="stages"></div>
+    <div class="why">Season's starting, so the patrol will see it right away. Finishing it now gets you the payoff all winter.</div>
+  </div>
+  <div class="card" data-id="buoy">
+    <div class="icon">&#128205;</div>
+    <h3>Bouncing Buoy Desktop <span class="chip new">DESK TOY</span></h3>
+    <div class="meta">Has its own GitHub repo, active this week</div>
+    <div class="stages"></div>
+    <div class="why">The kind of build that's fun to show off. Small and satisfying, so finish it fast.</div>
+  </div>
+  <div class="card" data-id="whetstone">
+    <div class="icon">&#128674;</div>
+    <h3>Whetstone Drill Ship Model <span class="chip new">SHIP MODEL</span></h3>
+    <div class="meta">Naval-architect bench work &mdash; good for cold evenings</div>
+    <div class="stages"></div>
+    <div class="why">A good indoor project now that the freighter's put away.</div>
   </div>
 </div>
 
-<h2>&#128187; Coding Projects &mdash; pick ONE</h2>
-<div class="grid code" style="grid-template-columns:1fr">
-  <div class="card">
-    <h3>Garmin Boulder App <span class="chip go">THE CHOSEN ONE</span></h3>
-    <div class="meta">Smallest scope, real user (you, at the gym)</div>
-    <div class="why">Has zero next actions defined in OmniFocus right now &mdash; that's the actual blocker. Give it one and it moves.</div>
+<h2>&#127948;&#65039; The Big Build</h2>
+<div class="grid big">
+  <div class="card" data-id="golf">
+    <div class="icon">&#9971;</div>
+    <h3>Garage Conversion to Golf Range <span class="chip hold">LONG GAME</span></h3>
+    <div class="meta">The biggest project on the board &mdash; and it's indoors, so winter is a good time for it</div>
+    <div class="stages"></div>
+    <div class="why">No deadline, so let it run at its own pace behind the gift and the rink. Plan it now, build it through the cold months, and it's ready for swings by spring.</div>
   </div>
-  <div class="card">
-    <h3>Parked without guilt <span class="chip hold">SOMEDAY</span></h3>
-    <div class="meta">YAFASC, Biggest Loser confirmed still parked. CoinChase, KartTimer, EMOM weren't found in the latest OmniFocus export &mdash; confirm whether they were dropped or just missed.</div>
-    <div class="why">Six half-built apps is why none shipped. One focus, five parked, no guilt.</div>
-  </div>
-</div>
 </div>
 
-<div>
-<h2>&#9200; Deadlines &amp; Admin &mdash; don't get ambushed</h2>
-<div class="deadline"><span class="d">Sep 10</span> Water softener salts</div>
-<div class="deadline"><span class="d">Oct 3</span> Router firmware update window</div>
-<div class="deadline"><span class="d">Oct 11</span> Test run generator</div>
-<div class="deadline"><span class="d">Oct 15</span> <b>Roth IRA recharacterization &mdash; hard deadline.</b> Next action: call Vanguard, 877-662-7447. 6% penalty after this date.</div>
-<div class="deadline"><span class="d">Dec 1</span> <b>EMT recert</b> &mdash; your one certification this year</div>
+<div class="idea-note"><b>How to use this board:</b> click the stage on each card (Idea &rarr; Planning &rarr; Building &rarr; Finishing &rarr; Done) as things move. It remembers your clicks in this browser. Mark something <b>Done</b> and it turns green and counts toward the stat up top. The next steps stay in OmniFocus; this is just where you step back and look at the whole shop.</div>
 
-<h2>&#128683; Stalled &mdash; revive or archive, but decide</h2>
-<div class="grid stalled" style="grid-template-columns:1fr">
-  <div class="card">
-    <h3>Duplicate OmniFocus projects &mdash; merge these first</h3>
-    <ul>
-      <li>Freighter exists as 3 separate projects (Freighter / freighter / Freighter repair work) &mdash; combine into one</li>
-      <li>Ski Build exists as 2 separate projects (Ski build / Ski Build Set up) &mdash; combine into one</li>
-    </ul>
-  </div>
-  <div class="card">
-    <h3>On hold, needs a decide-or-archive call</h3>
-    <ul>
-      <li>Ski Build &mdash; has real next actions (camber mold, pick design, test-cut bases) once merged</li>
-      <li>Duck Blind &middot; Canoe &mdash; two bare projects, no next action defined on either</li>
-      <li>Freighter repair &mdash; stern plug, rod-holder brackets, hull model, blocks/furring strips, once merged</li>
-      <li>Coffee Roasting &mdash; has a real plan (license, water sample kit, home inspection) &mdash; just needs someone to run it</li>
-      <li>Insulate the Attic &mdash; also has a full plan (estimate &rarr; ladder &rarr; insulation &rarr; install), zero steps done</li>
-    </ul>
-  </div>
-  <div class="card">
-    <h3>Shop folder ghosts</h3>
-    <ul>
-      <li>Bronco ARB plate &middot; NSP Hook drill plate</li>
-      <li>Chrissy Medal Hanger &mdash; she'd love this one back</li>
-      <li>Troop 39 Sign &mdash; G-code exists; is it actually done? Mark or finish</li>
-    </ul>
-    <div class="why">Hockey Rink and Fishing Rod Holder were on this list before &mdash; both turned out to be alive (Hockey Rink is now in the Big Three; the rod-holder work was just a Freighter subtask). Worth double-checking whether any of these four are the same story.</div>
-  </div>
-</div>
-</div>
-</div>
-
-<div class="idea-note"><b>Idea garden, not a graveyard:</b> trip ideas, gift ideas, hobby sparks, and hibernating-project notes now live in the "Ideas Parking Lot" note in Obsidian, tagged <code>#of-ready</code> when one's actually ready to promote. The dashboard only asks you to <i>decide</i> on the stalled ones &mdash; the ideas keep, somewhere better suited to holding them.</div>
-
-<footer>Check a box to feel good &mdash; then go make sawdust. &middot; Rebuild me anytime: "Claude, refresh my shop board."</footer>
+<footer>Look at what's green, then go make sawdust. &middot; Rebuild me anytime: "Claude, refresh my shop board."</footer>
 
 <script>
-document.querySelectorAll('li input').forEach(cb=>{
-  const key='shopboard:'+cb.parentElement.textContent.trim();
-  if(localStorage.getItem(key)==='1'){cb.checked=true;cb.parentElement.classList.add('done');}
-  cb.addEventListener('change',()=>{
-    cb.parentElement.classList.toggle('done',cb.checked);
-    localStorage.setItem(key,cb.checked?'1':'0');
+const STAGES=['Idea','Planning','Building','Finishing','Done'];
+const KEY='shopboard-winter26:';
+function render(card){
+  const s=+(localStorage.getItem(KEY+card.dataset.id)||-1);
+  card.querySelectorAll('.stages button').forEach((b,i)=>{
+    b.classList.toggle('on',i<=s);
+    b.classList.toggle('last',s===STAGES.length-1);
   });
+  card.classList.toggle('finished',s===STAGES.length-1);
+  document.getElementById('n-finished').textContent=document.querySelectorAll('.card.finished').length;
+}
+document.querySelectorAll('.card[data-id]').forEach(card=>{
+  const box=card.querySelector('.stages');
+  STAGES.forEach((name,i)=>{
+    const b=document.createElement('button');
+    b.textContent=name; b.title='Set stage: '+name;
+    b.onclick=()=>{
+      const cur=+(localStorage.getItem(KEY+card.dataset.id)||-1);
+      localStorage.setItem(KEY+card.dataset.id, cur===i? i-1 : i); // click the current stage again to step back
+      render(card);
+    };
+    box.appendChild(b);
+  });
+  render(card);
 });
+// Christmas countdown
+const now=new Date(); let xmas=new Date(now.getFullYear(),11,25);
+if(now>new Date(now.getFullYear(),11,25,23,59)) xmas=new Date(now.getFullYear()+1,11,25);
+const days=Math.ceil((xmas-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+document.getElementById('days-xmas').textContent=days;
+document.getElementById('xmas-line').textContent= days===0 ? "It's Christmas, hope it's wrapped!" : days+' day'+(days===1?'':'s')+' until Christmas';
 </script>
 </body>
 </html>
