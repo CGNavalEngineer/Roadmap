@@ -61,6 +61,9 @@
   .shelf div{background:var(--panel);border:1px solid #2e4526;border-radius:8px;padding:7px 12px;font-size:13px;color:var(--dim)}
   .shelf div b{color:var(--ink)}
   .idea-note{background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--dim);margin-top:30px}
+  .copybar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:26px;font-size:13px;color:var(--dim)}
+  .copybar button{background:#2f2715;border:1px solid #5a4520;color:var(--amber);font:600 14px "Avenir Next","Helvetica Neue",sans-serif;padding:10px 16px;border-radius:8px;cursor:pointer;min-height:44px}
+  #copy-text{width:100%;min-height:150px;margin-top:10px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:14px/1.5 monospace}
   footer{margin-top:36px;color:var(--dim);font-size:12px;text-align:center}
 </style>
 </head>
@@ -158,6 +161,9 @@
   </div>
 </div>
 
+<div class="copybar"><button id="copy-stages" type="button">Copy my stages</button><span id="copy-msg">Press this, then paste it to Claude to save your stages into the board for good.</span></div>
+<textarea id="copy-text" readonly hidden></textarea>
+
 <div class="idea-note"><b>How to use this board:</b> click the stage on each card (Idea &rarr; Planning &rarr; Building &rarr; Finishing &rarr; Done) as things move. It remembers your clicks in this browser. Mark something <b>Done</b> and it turns green and counts toward the stat up top. The next steps stay in OmniFocus; this is just where you step back and look at the whole shop.</div>
 
 <footer>Look at what's green, then go make sawdust. &middot; Rebuild me anytime: "Claude, refresh my shop board."</footer>
@@ -165,8 +171,13 @@
 <script>
 const STAGES=['Idea','Planning','Building','Finishing','Done'];
 const KEY='shopboard-winter26:';
+function getStage(card){
+  let v=null; try{v=localStorage.getItem(KEY+card.dataset.id);}catch(e){}
+  return v===null ? +(card.dataset.stage ?? -1) : +v; // saved click wins, else the stage baked into the page
+}
+function setStage(card,v){ try{localStorage.setItem(KEY+card.dataset.id,v);}catch(e){} card.dataset.stage=v; }
 function render(card){
-  const s=+(localStorage.getItem(KEY+card.dataset.id)||-1);
+  const s=getStage(card);
   card.querySelectorAll('.stages button').forEach((b,i)=>{
     b.classList.toggle('on',i<=s);
     b.classList.toggle('last',s===STAGES.length-1);
@@ -180,14 +191,23 @@ document.querySelectorAll('.card[data-id]').forEach(card=>{
     const b=document.createElement('button');
     b.textContent=name; b.title='Set stage: '+name;
     b.onclick=()=>{
-      const cur=+(localStorage.getItem(KEY+card.dataset.id)||-1);
-      localStorage.setItem(KEY+card.dataset.id, cur===i? i-1 : i); // click the current stage again to step back
+      const cur=getStage(card);
+      setStage(card, cur===i? i-1 : i); // click the current stage again to step back
       render(card);
     };
     box.appendChild(b);
   });
   render(card);
 });
+document.getElementById('copy-stages').onclick=async()=>{
+  const lines=[...document.querySelectorAll('.card[data-id]')].map(c=>{
+    const s=getStage(c); return c.querySelector('h3').firstChild.textContent.trim()+': '+(s<0?'Not started':STAGES[s]);
+  });
+  const text='Shop Board stages ('+new Date().toLocaleDateString()+')\n'+lines.join('\n');
+  const msg=document.getElementById('copy-msg'), ta=document.getElementById('copy-text');
+  try{ await navigator.clipboard.writeText(text); msg.textContent='Copied. Paste it to Claude.'; }
+  catch(e){ ta.hidden=false; ta.value=text; ta.select(); msg.textContent='Select the text below and copy it, then paste it to Claude.'; }
+};
 // Christmas countdown
 const now=new Date(); let xmas=new Date(now.getFullYear(),11,25);
 if(now>new Date(now.getFullYear(),11,25,23,59)) xmas=new Date(now.getFullYear()+1,11,25);
